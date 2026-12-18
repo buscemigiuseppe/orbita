@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Orbita — Assistente personale</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f3f5fa}
+*{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px 18px}
+header h1{margin:0;font-size:1.55rem}header p{margin:6px 0 0;color:#dbeafe}
+main{max-width:980px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:white;border-radius:16px;padding:16px;box-shadow:0 2px 10px #15264a12;margin-bottom:12px}
+h2{font-size:1.05rem;margin:0 0 12px}.muted{color:#64748b;font-size:.9rem}
+nav{display:flex;gap:8px;overflow:auto;padding:10px 0}
+nav button,.action{border:0;border-radius:10px;padding:10px 13px;background:#e0e7ff;color:#172554;font-weight:600;white-space:nowrap}
+nav button.active,.primary{background:#1d4ed8;color:white}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 10px;font:inherit}
+button{cursor:pointer}form button{margin-top:4px}
+.task{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef2f7}
+.task span{flex:1}.done{text-decoration:line-through;color:#94a3b8}
+.pill{display:inline-block;background:#eff6ff;color:#1d4ed8;padding:4px 8px;border-radius:20px;font-size:.78rem}
+footer{text-align:center;color:#64748b;font-size:.8rem;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>☄ Orbita</h1><p>Il tuo assistente personale, un passo alla volta.</p></header>
+<main>
+<div class="card">
+  <div id="today" class="muted"></div>
+  <h2 id="greeting">La tua giornata</h2>
+  <p class="muted">Questa è la versione iniziale: i dati vengono salvati soltanto in questo browser e su questo dispositivo.</p>
+  <nav>
+    <button class="active" data-view="home">Panoramica</button>
+    <button data-view="tasks">Attività</button>
+    <button data-view="personal">Personale</button>
+    <button data-view="work">Lavoro</button>
+    <button data-view="settings">Impostazioni</button>
+  </nav>
+</div>
+<section id="home" class="view">
+ <div class="grid">
+  <div class="card"><h2>Attività aperte</h2><strong id="openCount">0</strong><p class="muted">Da completare</p></div>
+  <div class="card"><h2>Ambienti</h2><p><span class="pill">Personale</span> <span class="pill">Lavoro</span></p><p class="muted">Dati tenuti separati.</p></div>
+  <div class="card"><h2>Collegamenti</h2><p class="muted">Google Calendar, Gmail e Todoist non sono ancora collegati.</p></div>
+ </div>
+ <div class="card"><h2>Prossimo passo</h2><p>Inserisci un'attività di prova e verifica che Orbita la conservi quando riapri la pagina.</p></div>
+</section>
+<section id="tasks" class="view" hidden>
+ <div class="card"><h2>Nuova attività</h2>
+ <form id="taskForm"><label>Descrizione<input id="taskText" required maxlength="120" placeholder="Es. Preparare una pratica"></label>
+ <label>Ambiente<select id="taskArea"><option value="personale">Personale</option><option value="lavoro">Lavoro</option></select></label>
+ <button class="action primary" type="submit">Aggiungi attività</button></form></div>
+ <div class="card"><h2>Elenco attività</h2><div id="taskList"></div></div>
+</section>
+<section id="personal" class="view" hidden><div class="card"><h2>Ambiente personale</h2><p class="muted">Attività personali, casa, tempo libero, finanze e benessere saranno sviluppati qui.</p><div id="personalTasks"></div></div></section>
+<section id="work" class="view" hidden><div class="card"><h2>Ambiente lavorativo</h2><p class="muted">Spazio dedicato alle attività amministrative. Nessun accesso all'account istituzionale è attivo.</p><div id="workTasks"></div></div></section>
+<section id="settings" class="view" hidden><div class="card"><h2>Dati e privacy</h2><p class="muted">I dati sono locali al browser. Non sono ancora sincronizzati tra dispositivi né caricati su Google Drive.</p>
+<button id="export" class="action">Esporta backup JSON</button>
+<button id="clear" class="action">Cancella dati locali</button></div></section>
+</main><footer>Orbita · Versione iniziale · Nessuna operazione esterna viene eseguita automaticamente.</footer>
+<script>
+const KEY='orbita_tasks_v1'; let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){tasks=[]}
+const $=id=>document.getElementById(id);
+$('today').textContent=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+function save(){localStorage.setItem(KEY,JSON.stringify(tasks));render()}
+function render(){
+ $('openCount').textContent=tasks.filter(t=>!t.done).length;
+ $('taskList').innerHTML=''; $('personalTasks').innerHTML=''; $('workTasks').innerHTML='';
+ tasks.forEach((t,i)=>{
+  const row=document.createElement('div');row.className='task';
+  const check=document.createElement('input');check.type='checkbox';check.checked=t.done;check.style.width='auto';check.onchange=()=>{tasks[i].done=check.checked;save()};
+  const label=document.createElement('span');label.textContent=t.text; if(t.done)label.className='done';
+  const area=document.createElement('small');area.className='muted';area.textContent=t.area==='lavoro'?'Lavoro':'Personale';
+  const del=document.createElement('button');del.className='action';del.textContent='×';del.setAttribute('aria-label','Elimina');del.onclick=()=>{if(confirm('Eliminare questa attività?')){tasks.splice(i,1);save()}};
+  row.append(check,label,area,del);$('taskList').append(row);
+  const copy=row.cloneNode(true); // viste sintetiche
+  (t.area==='lavoro'?$ ('workTasks'):$('personalTasks')).append(copy);
+ });
+}
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();tasks.push({text:$('taskText').value.trim(),area:$('taskArea').value,done:false,created:new Date().toISOString()});$('taskText').value='';save()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==b.dataset.view)});
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),tasks},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='orbita-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('clear').onclick=()=>{if(confirm('Vuoi cancellare tutte le attività salvate su questo dispositivo?')){tasks=[];save()}};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
