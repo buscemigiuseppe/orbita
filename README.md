@@ -13,4 +13,4 @@ Prima versione PWA di Orbita.
 - Non c'è ancora sincronizzazione tra dispositivi.
 - Google Calendar, Gmail, Todoist, Drive e altri servizi non sono ancora collegati.
 - Esportare periodicamente un backup JSON da Impostazioni.
-- L'ambiente lavorativo è separato da quello personale; nessun account istituzionale viene modificato o consultato.
+- L'ambiente lavorativo è separato da quello personale; nessun account istituzionale viene modificato o consultato. 
