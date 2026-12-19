@@ -18,74 +18,111 @@ nav{display:flex;gap:8px;overflow:auto;padding:10px 0}
 nav button,.action{border:0;border-radius:10px;padding:10px 13px;background:#e0e7ff;color:#172554;font-weight:600;white-space:nowrap}
 nav button.active,.primary{background:#1d4ed8;color:white}
 input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 10px;font:inherit}
-button{cursor:pointer}form button{margin-top:4px}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}
 .task{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef2f7}
 .task span{flex:1}.done{text-decoration:line-through;color:#94a3b8}
 .pill{display:inline-block;background:#eff6ff;color:#1d4ed8;padding:4px 8px;border-radius:20px;font-size:.78rem}
+.event{padding:11px 0;border-bottom:1px solid #eef2f7}.event strong{display:block}.event small{display:block;color:#64748b;margin-top:3px}
+.status{margin:8px 0;color:#475569;font-size:.9rem}.warning{background:#fff7ed;border:1px solid #fed7aa;padding:12px;border-radius:10px;color:#9a3412}
 footer{text-align:center;color:#64748b;font-size:.8rem;padding:20px}
 </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <header><h1>☄ Orbita</h1><p>Il tuo assistente personale, un passo alla volta.</p></header>
 <main>
 <div class="card">
-  <div id="today" class="muted"></div>
-  <h2 id="greeting">La tua giornata</h2>
-  <p class="muted">Questa è la versione iniziale: i dati vengono salvati soltanto in questo browser e su questo dispositivo.</p>
-  <nav>
-    <button class="active" data-view="home">Panoramica</button>
-    <button data-view="tasks">Attività</button>
-    <button data-view="personal">Personale</button>
-    <button data-view="work">Lavoro</button>
-    <button data-view="settings">Impostazioni</button>
-  </nav>
-</div>
+<div id="today" class="muted"></div><h2>La tua giornata</h2>
+<p class="muted">Le attività restano su questo dispositivo. I calendari Google vengono letti senza essere modificati.</p>
+<nav>
+<button class="active" data-view="home">Panoramica</button><button data-view="tasks">Attività</button>
+<button data-view="personal">Personale</button><button data-view="work">Lavoro</button><button data-view="settings">Impostazioni</button>
+</nav></div>
 <section id="home" class="view">
- <div class="grid">
-  <div class="card"><h2>Attività aperte</h2><strong id="openCount">0</strong><p class="muted">Da completare</p></div>
-  <div class="card"><h2>Ambienti</h2><p><span class="pill">Personale</span> <span class="pill">Lavoro</span></p><p class="muted">Dati tenuti separati.</p></div>
-  <div class="card"><h2>Collegamenti</h2><p class="muted">Google Calendar, Gmail e Todoist non sono ancora collegati.</p></div>
- </div>
- <div class="card"><h2>Prossimo passo</h2><p>Inserisci un'attività di prova e verifica che Orbita la conservi quando riapri la pagina.</p></div>
-</section>
+<div class="grid">
+<div class="card"><h2>Attività aperte</h2><strong id="openCount">0</strong><p class="muted">Da completare</p></div>
+<div class="card"><h2>Calendari</h2><p id="personalHome" class="muted">Personale: non collegato</p><p id="workHome" class="muted">Lavoro: non collegato</p></div>
+<div class="card"><h2>Privacy</h2><p class="muted">I token Google restano nella memoria temporanea della pagina. Gli eventi non vengono inviati a un server Orbita né salvati su GitHub.</p></div>
+</div></section>
 <section id="tasks" class="view" hidden>
- <div class="card"><h2>Nuova attività</h2>
- <form id="taskForm"><label>Descrizione<input id="taskText" required maxlength="120" placeholder="Es. Preparare una pratica"></label>
- <label>Ambiente<select id="taskArea"><option value="personale">Personale</option><option value="lavoro">Lavoro</option></select></label>
- <button class="action primary" type="submit">Aggiungi attività</button></form></div>
- <div class="card"><h2>Elenco attività</h2><div id="taskList"></div></div>
-</section>
-<section id="personal" class="view" hidden><div class="card"><h2>Ambiente personale</h2><p class="muted">Attività personali, casa, tempo libero, finanze e benessere saranno sviluppati qui.</p><div id="personalTasks"></div></div></section>
-<section id="work" class="view" hidden><div class="card"><h2>Ambiente lavorativo</h2><p class="muted">Spazio dedicato alle attività amministrative. Nessun accesso all'account istituzionale è attivo.</p><div id="workTasks"></div></div></section>
-<section id="settings" class="view" hidden><div class="card"><h2>Dati e privacy</h2><p class="muted">I dati sono locali al browser. Non sono ancora sincronizzati tra dispositivi né caricati su Google Drive.</p>
-<button id="export" class="action">Esporta backup JSON</button>
-<button id="clear" class="action">Cancella dati locali</button></div></section>
-</main><footer>Orbita · Versione iniziale · Nessuna operazione esterna viene eseguita automaticamente.</footer>
+<div class="card"><h2>Nuova attività</h2><form id="taskForm">
+<label>Descrizione<input id="taskText" required maxlength="120" placeholder="Es. Preparare una pratica"></label>
+<label>Ambiente<select id="taskArea"><option value="personale">Personale</option><option value="lavoro">Lavoro</option></select></label>
+<button class="action primary" type="submit">Aggiungi attività</button></form></div>
+<div class="card"><h2>Elenco attività</h2><div id="taskList"></div></div></section>
+<section id="personal" class="view" hidden>
+<div class="card"><h2>Calendari personali</h2><p class="muted">Collega il tuo account Google personale e scegli l'account corretto nella finestra Google.</p>
+<button id="connectPersonal" class="action primary">Collega account personale</button> <button id="disconnectPersonal" class="action" hidden>Disconnetti</button>
+<div id="personalStatus" class="status">Non collegato.</div><div id="personalEvents"></div></div>
+<div class="card"><h2>Attività personali</h2><div id="personalTasks"></div></div></section>
+<section id="work" class="view" hidden>
+<div class="card"><h2>Calendari lavorativi</h2><p class="muted">Collega l'account istituzionale. Orbita leggerà i calendari visibili, senza creare o modificare appuntamenti.</p>
+<div class="warning">L'accesso dell'account istituzionale può essere soggetto alle regole dell'amministratore Google Workspace del Liceo. Se Google blocca l'autorizzazione, sarà necessario chiedere all'amministratore.</div>
+<button id="connectWork" class="action primary">Collega account lavorativo</button> <button id="disconnectWork" class="action" hidden>Disconnetti</button>
+<div id="workStatus" class="status">Non collegato.</div><div id="workEvents"></div></div>
+<div class="card"><h2>Attività lavorative</h2><div id="workTasks"></div></div></section>
+<section id="settings" class="view" hidden>
+<div class="card"><h2>Collegamento Google</h2><p class="muted">Inserisci l'ID client OAuth di tipo Applicazione web. È un identificativo pubblico, non il client secret.</p>
+<label for="clientId">ID client OAuth</label><input id="clientId" autocomplete="off" placeholder="...apps.googleusercontent.com">
+<button id="saveClient" class="action primary">Salva ID client su questo dispositivo</button><div id="clientStatus" class="status"></div>
+<p class="muted">Origine autorizzata richiesta in Google Cloud: https://buscemigiuseppe.github.io</p></div>
+<div class="card"><h2>Dati e privacy</h2><p class="muted">Le attività sono locali. Gli eventi Google vengono caricati in memoria per la sessione e non archiviati da Orbita.</p>
+<button id="export" class="action">Esporta backup attività JSON</button> <button id="clear" class="action">Cancella attività locali</button></div></section>
+</main><footer>Orbita · Versione in sviluppo · Calendari in sola lettura.</footer>
 <script>
-const KEY='orbita_tasks_v1'; let tasks=[];
+const KEY='orbita_tasks_v1',CLIENT_KEY='orbita_oauth_client_id';
+let tasks=[];const tokens={personale:null,lavoro:null},eventData={personale:[],lavoro:[]},pages={personale:0,lavoro:0};
 try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){tasks=[]}
 const $=id=>document.getElementById(id);
 $('today').textContent=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
-function save(){localStorage.setItem(KEY,JSON.stringify(tasks));render()}
-function render(){
- $('openCount').textContent=tasks.filter(t=>!t.done).length;
- $('taskList').innerHTML=''; $('personalTasks').innerHTML=''; $('workTasks').innerHTML='';
- tasks.forEach((t,i)=>{
-  const row=document.createElement('div');row.className='task';
-  const check=document.createElement('input');check.type='checkbox';check.checked=t.done;check.style.width='auto';check.onchange=()=>{tasks[i].done=check.checked;save()};
-  const label=document.createElement('span');label.textContent=t.text; if(t.done)label.className='done';
-  const area=document.createElement('small');area.className='muted';area.textContent=t.area==='lavoro'?'Lavoro':'Personale';
-  const del=document.createElement('button');del.className='action';del.textContent='×';del.setAttribute('aria-label','Elimina');del.onclick=()=>{if(confirm('Eliminare questa attività?')){tasks.splice(i,1);save()}};
-  row.append(check,label,area,del);$('taskList').append(row);
-  const copy=row.cloneNode(true); // viste sintetiche
-  (t.area==='lavoro'?$ ('workTasks'):$('personalTasks')).append(copy);
- });
+$('clientId').value=localStorage.getItem(CLIENT_KEY)||'';
+function save(){localStorage.setItem(KEY,JSON.stringify(tasks));renderTasks()}
+function renderTasks(){
+$('openCount').textContent=tasks.filter(t=>!t.done).length;
+['taskList','personalTasks','workTasks'].forEach(id=>$(id).innerHTML='');
+tasks.forEach((t,i)=>{
+const row=document.createElement('div');row.className='task';
+const check=document.createElement('input');check.type='checkbox';check.checked=t.done;check.style.width='auto';check.onchange=()=>{tasks[i].done=check.checked;save()};
+const label=document.createElement('span');label.textContent=t.text;if(t.done)label.className='done';
+const area=document.createElement('small');area.className='muted';area.textContent=t.area==='lavoro'?'Lavoro':'Personale';
+const del=document.createElement('button');del.className='action';del.textContent='×';del.onclick=()=>{if(confirm('Eliminare questa attività?')){tasks.splice(i,1);save()}};
+row.append(check,label,area,del);$('taskList').append(row);
+const copy=row.cloneNode(true);(t.area==='lavoro'?$ ('workTasks'):$('personalTasks')).append(copy);
+});
 }
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();tasks.push({text:$('taskText').value.trim(),area:$('taskArea').value,done:false,created:new Date().toISOString()});$('taskText').value='';save()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==b.dataset.view)});
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),tasks},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='orbita-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('clear').onclick=()=>{if(confirm('Vuoi cancellare tutte le attività salvate su questo dispositivo?')){tasks=[];save()}};
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-render();
+$('saveClient').onclick=()=>{const v=$('clientId').value.trim();if(!v.endsWith('.apps.googleusercontent.com')){$('clientStatus').textContent='Controlla l’ID: deve terminare con .apps.googleusercontent.com';return}localStorage.setItem(CLIENT_KEY,v);$('clientStatus').textContent='ID client salvato su questo dispositivo.'};
+function ui(area,msg){$(area+'Status').textContent=msg;$(area==='personale'?'disconnectPersonal':'disconnectWork').hidden=!tokens[area];$(area==='personale'?'connectPersonal':'connectWork').textContent=tokens[area]?'Aggiorna calendari':'Collega account '+(area==='personale'?'personale':'lavorativo');$(area==='personale'?'personalHome':'workHome').textContent=(area==='personale'?'Personale: ':'Lavoro: ')+(tokens[area]?'collegato':'non collegato')}
+async function apiGet(url,token){const r=await fetch(url,{headers:{Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error?.message||('Errore Google API: '+r.status));e.status=r.status;throw e}return d}
+async function loadCalendars(area){
+ui(area,'Lettura dei calendari in corso…');
+try{
+let cals=[],pt='';do{const d=await apiGet('https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250'+(pt?'&pageToken='+encodeURIComponent(pt):''),tokens[area]);cals=cals.concat(d.items||[]);pt=d.nextPageToken||''}while(pt);
+const now=new Date(),end=new Date(now);end.setDate(end.getDate()+30);const min=encodeURIComponent(now.toISOString()),max=encodeURIComponent(end.toISOString());let all=[];
+for(const cal of cals){let p='';do{let url='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(cal.id)+'/events?timeMin='+min+'&timeMax='+max+'&singleEvents=true&orderBy=startTime&maxResults=2500';if(p)url+='&pageToken='+encodeURIComponent(p);const d=await apiGet(url,tokens[area]);(d.items||[]).forEach(ev=>all.push({...ev,orbitaCalendar:cal.summary||cal.id}));p=d.nextPageToken||''}while(p)}
+all.sort((a,b)=>new Date(a.start?.dateTime||a.start?.date||0)-new Date(b.start?.dateTime||b.start?.date||0));eventData[area]=all;pages[area]=0;renderEvents(area);ui(area,'Collegato · '+cals.length+' calendari · '+all.length+' eventi nei prossimi 30 giorni.');
+}catch(e){if(e.status===401){tokens[area]=null;ui(area,'Sessione scaduta. Ricollega l’account Google.')}else ui(area,'Impossibile leggere i calendari: '+e.message)}
+}
+function renderEvents(area){
+const host=$(area+'Events');host.innerHTML='';const list=eventData[area],n=Math.min(list.length,(pages[area]+1)*100);
+list.slice(0,n).forEach(ev=>{const box=document.createElement('div');box.className='event';const title=document.createElement('strong');title.textContent=ev.summary||'(Senza titolo)';const when=document.createElement('small');const s=ev.start?.dateTime||ev.start?.date;let label='';if(s){const d=new Date(s);label=ev.start?.dateTime?new Intl.DateTimeFormat('it-IT',{dateStyle:'medium',timeStyle:'short'}).format(d):new Intl.DateTimeFormat('it-IT',{dateStyle:'medium'}).format(d)+' · giornata intera'}when.textContent=label+' · '+(ev.orbitaCalendar||'Calendario');box.append(title,when);if(ev.location){const loc=document.createElement('small');loc.textContent=ev.location;box.append(loc)}host.append(box)});
+if(n<list.length){const b=document.createElement('button');b.className='action';b.textContent='Mostra altri eventi';b.onclick=()=>{pages[area]++;renderEvents(area)};host.append(b)}
+if(!list.length){const p=document.createElement('p');p.className='muted';p.textContent='Nessun evento nei prossimi 30 giorni.';host.append(p)}
+}
+function connect(area){
+const id=localStorage.getItem(CLIENT_KEY);if(!id){alert('Prima salva l’ID client OAuth nella sezione Impostazioni.');return}
+if(!window.google?.accounts?.oauth2){alert('Accesso Google non ancora pronto. Attendi qualche secondo e riprova.');return}
+const btn=$(area==='personale'?'connectPersonal':'connectWork');btn.disabled=true;
+const tc=google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/calendar.readonly',callback:async res=>{btn.disabled=false;if(res.error){ui(area,'Autorizzazione non completata: '+res.error);return}tokens[area]=res.access_token;await loadCalendars(area)}});
+try{tc.requestAccessToken({prompt:'select_account'})}catch(e){btn.disabled=false;ui(area,'Errore Google: '+e.message)}
+}
+$('connectPersonal').onclick=()=>connect('personale');$('connectWork').onclick=()=>connect('lavoro');
+$('disconnectPersonal').onclick=()=>{tokens.personale=null;eventData.personale=[];$('personalEvents').innerHTML='';ui('personale','Disconnesso da Orbita. L’autorizzazione Google non è stata revocata.')};
+$('disconnectWork').onclick=()=>{tokens.lavoro=null;eventData.lavoro=[];$('workEvents').innerHTML='';ui('lavoro','Disconnesso da Orbita. L’autorizzazione Google non è stata revocata.')};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+renderTasks();ui('personale','Non collegato.');ui('lavoro','Non collegato.');
 </script>
 </body></html>
